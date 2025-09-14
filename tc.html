@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Temperature Converter</title>
+
+  <!-- PWA manifest inline -->
+  <link rel="manifest" id="inline-manifest">
+  <meta name="theme-color" content="#667eea">
+
+  <style>
+    :root{
+      --bg1: linear-gradient(90deg, #667eea, #764ba2);
+      --card-dark: rgba(0,0,0,0.85);
+      --card-light: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    body{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      background: var(--bg1);
+      padding:16px;
+      color: #fff;
+    }
+    .app{width:100%;max-width:600px;display:flex;flex-direction:column;gap:24px;align-items:center;}
+    .card{background:var(--card-dark);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(0,0,0,.35);width:100%;}
+    .card.light{background:#fff;color:#0b1220;}
+    h1{margin:0 0 8px;font-size:clamp(20px,4vw,28px);text-align:center;}
+    p.lead{margin:0 0 18px;opacity:.9;font-size:clamp(13px,2.5vw,16px);text-align:center;}
+    .row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;}
+    label{font-size:13px;margin-bottom:6px;display:block;}
+    input[type=number],select{width:100%;padding:14px 16px;font-size:16px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:inherit;outline:none;}
+    .card.light input,.card.light select{border:1px solid rgba(0,0,0,.08);background:#fff;color:#0b1220;}
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    .controls button{flex:1;min-width:100px;padding:12px;border-radius:10px;border:none;cursor:pointer;font-size:15px;background:#111;color:#fff;transition:.12s;}
+    .card.light .controls button{background:#f2f2f2;color:#0b1220;}
+    .controls button:hover{transform:translateY(-2px);}
+    .result{margin-top:12px;background:rgba(255,255,255,.05);padding:14px;border-radius:10px;font-size:20px;min-height:56px;display:flex;align-items:center;justify-content:center;text-align:center;}
+    .card.light .result{background:#f7f7f7;color:#012;}
+    .theme-toggle{position:fixed;top:14px;right:14px;width:46px;height:46px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:100;}
+    .theme-toggle.light{background:rgba(255,255,255,.86);color:#111;}
+    .small{font-size:13px;opacity:.9;}
+    .footer-note{font-size:12px;opacity:.9;margin-top:8px;text-align:center;}
+    @media(max-width:600px){.row{flex-direction:column}.controls{flex-direction:column}.controls button{width:100%}}
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle">🌙</button>
+  <main class="app">
+    <section class="card" id="converterCard">
+      <h1>Temperature Converter</h1>
+      <p class="lead">Auto-converts between Celsius, Fahrenheit and Kelvin.</p>
+
+      <div class="row">
+        <div style="flex:1 1 180px;">
+          <label for="inputTemp">Enter temperature</label>
+          <input id="inputTemp" type="number" inputmode="decimal" placeholder="e.g. 25" />
+        </div>
+        <div style="flex:1 1 120px;">
+          <label for="fromUnit">From</label>
+          <select id="fromUnit">
+            <option value="C">°C</option>
+            <option value="F">°F</option>
+            <option value="K">K</option>
+          </select>
+        </div>
+        <div style="flex:1 1 120px;">
+          <label for="toUnit">To</label>
+          <select id="toUnit">
+            <option value="F">°F</option>
+            <option value="C">°C</option>
+            <option value="K">K</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="swapBtn">⇄ Swap</button>
+        <button id="clearBtn">Clear</button>
+        <label class="small" style="flex:1;text-align:right;">
+          <input id="autoRound" type="checkbox" checked /> Round 2 decimals
+        </label>
+      </div>
+
+      <div class="result" id="result">—</div>
+      <p class="footer-note small">Negative Kelvin is computed but not physically meaningful.</p>
+    </section>
+  </main>
+
+  <script>
+    // Manifest injection
+    const manifestData = {
+      "name":"Temperature Converter",
+      "short_name":"TempConvert",
+      "start_url":".",
+      "display":"standalone",
+      "background_color":"#667eea",
+      "theme_color":"#667eea",
+      "description":"Convert temperatures between Celsius, Fahrenheit, and Kelvin.",
+      "icons":[
+        {"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},
+        {"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"}
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: "application/json"});
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    document.querySelector("#inline-manifest").setAttribute("href", manifestURL);
+
+    // Theme toggle
+    const themeToggle=document.getElementById("themeToggle");
+    const converterCard=document.getElementById("converterCard");
+    function applyTheme(t){if(t==="light"){converterCard.classList.add("light");themeToggle.classList.add("light");themeToggle.textContent="🌞";}else{converterCard.classList.remove("light");themeToggle.classList.remove("light");themeToggle.textContent="🌙";}}
+    const saved=localStorage.getItem("theme")||(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
+    applyTheme(saved);
+    themeToggle.onclick=()=>{const next=(localStorage.getItem("theme")==="light")?"dark":"light";localStorage.setItem("theme",next);applyTheme(next);};
+
+    // Conversion
+    const inputTemp=document.getElementById("inputTemp"),fromUnit=document.getElementById("fromUnit"),toUnit=document.getElementById("toUnit"),resultEl=document.getElementById("result"),swapBtn=document.getElementById("swapBtn"),clearBtn=document.getElementById("clearBtn"),autoRound=document.getElementById("autoRound");
+    function toC(v,f){return f==="C"?v:f==="F"?(v-32)*5/9:v-273.15;}
+    function fromC(c,t){return t==="C"?c:t==="F"?(c*9/5)+32:c+273.15;}
+    function fmt(n){return(isNaN(n)||!isFinite(n))?"Invalid":autoRound.checked?Number(n).toFixed(2):String(n);}
+    function convert(){if(inputTemp.value===""){resultEl.textContent="—";return;}const v=Number(inputTemp.value);if(isNaN(v)){resultEl.textContent="Invalid";return;}const c=toC(v,fromUnit.value);const out=fromC(c,toUnit.value);resultEl.textContent=`${fmt(out)} ${toUnit.value}`;}
+    inputTemp.oninput=convert;fromUnit.onchange=convert;toUnit.onchange=convert;autoRound.onchange=convert;
+    swapBtn.onclick=()=>{[fromUnit.value,toUnit.value]=[toUnit.value,fromUnit.value];convert();};
+    clearBtn.onclick=()=>{inputTemp.value="";resultEl.textContent="—";inputTemp.focus();};
+    inputTemp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();inputTemp.blur();}};
+    convert();
+
+    // Register service worker
+    if("serviceWorker" in navigator){
+      window.addEventListener("load",()=>{
+        navigator.serviceWorker.register("sw.js").then(()=>console.log("✅ SW registered")).catch(e=>console.warn("SW failed",e));
+      });
+    }
+  </script>
+</body>
+</html>
+
